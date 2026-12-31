@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoyageGrid — Travel & Itinerary Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+  </script>
+</head>
+<body class="bg-zinc-100 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen flex flex-col antialiased transition-colors duration-200">
+
+  <!-- Top navigation shell -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-zinc-900/90 backdrop-blur border-b border-zinc-200 dark:border-zinc-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+
+      <!-- Brand & mobile drawer button -->
+      <div class="flex items-center gap-3 shrink-0">
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-label="Open menu"
+          class="lg:hidden p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <a href="#" data-nav="dashboard" class="flex items-center gap-2.5 font-bold text-lg tracking-tight text-teal-700 dark:text-teal-400">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-teal-600 text-white text-xs font-black shadow-sm">VG</span>
+          <span>VoyageGrid</span>
+        </a>
+      </div>
+
+      <!-- Desktop horizontal navigation pills -->
+      <nav id="desktop-nav" aria-label="Primary navigation" class="hidden lg:flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/80 p-1 rounded-xl">
+        <button type="button" data-nav="dashboard" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white dark:bg-zinc-700 text-teal-700 dark:text-teal-300 shadow-sm">
+          Overview
+        </button>
+        <button type="button" data-nav="search" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white">
+          Explore
+        </button>
+        <button type="button" data-nav="itinerary" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white">
+          Schedule
+        </button>
+        <button type="button" data-nav="saved-trips" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white inline-flex items-center gap-1.5">
+          <span>Trips</span>
+          <span id="header-trips-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">0</span>
+        </button>
+        <button type="button" data-nav="compare" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white">
+          Compare
+        </button>
+        <button type="button" data-nav="settings" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white">
+          Preferences
+        </button>
+      </nav>
+
+      <!-- Utility controls -->
+      <div class="flex items-center gap-2">
+        <div id="global-loading-indicator" class="hidden items-center gap-1.5 text-xs font-medium text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-full">
+          <span class="w-3 h-3 border-2 border-teal-600 dark:border-teal-400 border-t-transparent rounded-full animate-spin"></span>
+          <span class="hidden sm:inline">Syncing</span>
+        </div>
+
+        <button
+          id="refresh-data-btn"
+          type="button"
+          title="Refresh live weather and currency"
+          class="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 1018.36 5.64L20 7" />
+          </svg>
+        </button>
+
+        <button
+          id="theme-toggle-btn"
+          type="button"
+          title="Switch theme"
+          class="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+          <span id="theme-icon" class="text-sm leading-none">🌙</span>
+        </button>
+
+        <button
+          type="button"
+          data-action="open-save-trip"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition-colors"
+        >
+          Save Trip
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact global search bar strip -->
+    <div class="border-t border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-50/80 dark:bg-zinc-900/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <form id="header-search-form" class="flex-1 min-w-[220px] max-w-lg">
+          <div class="relative">
+            <input
+              id="header-search-input"
+              type="search"
+              placeholder="Quick-jump to any city (e.g., Tokyo, Paris, Lisbon)..."
+              class="w-full pl-9 pr-4 py-1.5 text-xs sm:text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
+        </form>
+
+        <div class="flex items-center gap-2 text-xs">
+          <div id="selected-destination-badge" class="inline-flex items-center gap-1.5 font-medium px-2.5 py-1 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Paris, France</span>
+          </div>
+          <span id="sidebar-trip-status" class="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Unsaved</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile slide-over navigation drawer -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-zinc-950/50 z-40 hidden lg:hidden"></div>
+  <aside
+    id="sidebar"
+    class="fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 p-5 flex flex-col justify-between transform -translate-x-full transition-transform duration-200 lg:hidden"
+  >
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-lg text-teal-700 dark:text-teal-400">VoyageGrid</span>
+        <button id="close-drawer-btn" type="button" class="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">✕</button>
+      </div>
+      <nav id="sidebar-nav" aria-label="Mobile navigation" class="space-y-1">
+        <button type="button" data-nav="dashboard" class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">Overview</button>
+        <button type="button" data-nav="search" class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">Explore Cities</button>
+        <button type="button" data-nav="itinerary" class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">Full Schedule</button>
+        <button type="button" data-nav="saved-trips" class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">Saved Trips</button>
+        <button type="button" data-nav="compare" class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">Compare</button>
+        <button type="button" data-nav="settings" class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">Preferences</button>
+      </nav>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200 dark:border-zinc-700 text-xs space-y-2">
+      <p class="font-semibold uppercase tracking-wider text-[10px] text-zinc-500">Current Workspace</p>
+      <p id="sidebar-trip-name" class="font-bold text-sm truncate">Untitled Trip</p>
+      <p id="sidebar-trip-meta" class="text-zinc-500 dark:text-zinc-400">0 Days • Budget: €1,500</p>
+      <button type="button" data-action="open-save-trip" class="w-full py-2 font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white">Save Current Trip</button>
+    </div>
+  </aside>
+
+  <!-- Primary content canvas -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Floating toast notifications -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Dashboard overview view -->
+    <section id="view-dashboard" data-view="dashboard" class="space-y-6">
+
+      <!-- Destination search card -->
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4 sm:p-5 shadow-sm">
+        <form id="dashboard-search-form" class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="destination-search-input"
+            type="text"
+            placeholder="Search a destination city (e.g., Paris, Tokyo, Rome)..."
+            class="flex-1 px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+          <button type="submit" class="px-5 py-2.5 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition-colors shrink-0">
+            Search City
+          </button>
+        </form>
+        <div id="search-results-container" class="hidden mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-800"></div>
+      </div>
+
+      <!-- Active destination hero banner -->
+      <div class="bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-700 text-white rounded-3xl p-6 sm:p-7 shadow-md flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span id="destination-region" class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-white/20 backdrop-blur-sm">Île-de-France</span>
+            <span id="destination-country-code" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-black/20">FR</span>
+          </div>
+          <h1 id="destination-title" class="text-3xl sm:text-4xl font-extrabold tracking-tight">Paris, France</h1>
+          <p id="destination-local-time" class="text-sm text-white/85">Local Time: Loading...</p>
+          <div class="flex flex-wrap items-center gap-2 pt-2">
+            <button
+              id="toggle-favourite-btn"
+              type="button"
+              data-action="toggle-favourite"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm transition-colors"
+            >
+              <span>☆</span>
+              <span>Save Favourite</span>
+            </button>
+            <button
+              type="button"
+              data-action="open-save-trip"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-white text-teal-800 hover:bg-teal-50 transition-colors"
+            >
+              <span>Save Trip Snapshot</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 text-xs">
+          <div class="px-4 py-2.5 rounded-2xl bg-black/20 backdrop-blur-sm">
+            <span class="block text-white/70">Coordinates</span>
+            <span id="destination-coords" class="font-semibold text-sm">48.8566° N, 2.3522° E</span>
+          </div>
+          <div class="px-4 py-2.5 rounded-2xl bg-black/20 backdrop-blur-sm">
+            <span class="block text-white/70">Population</span>
+            <span id="destination-population" class="font-semibold text-sm">2,161,000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weather overview module -->
+      <section aria-labelledby="weather-heading" class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 id="weather-heading" class="text-base font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Live Weather & Outlook</h2>
+          <span id="weather-updated-label" class="text-xs text-zinc-500 dark:text-zinc-400">Open-Meteo</span>
+        </div>
+        <div id="weather-section-content" class="space-y-4"></div>
+      </section>
+
+      <!-- Bento row: Currency Converter + Budget Tracker -->
+      <section aria-labelledby="finance-heading" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Currency converter panel -->
+        <div class="lg:col-span-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="finance-heading" class="text-lg font-bold">FX Converter</h2>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500">Frankfurter</span>
+          </div>
+
+          <form id="currency-form" novalidate class="space-y-3">
+            <div id="currency-validation-error" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300"></div>
+
+            <div>
+              <label for="currency-amount" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Amount</label>
+              <input
+                id="currency-amount"
+                type="number"
+                min="0"
+                step="any"
+                value="100000"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+
+            <div class="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
+              <div>
+                <label for="source-currency" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">From</label>
+                <select id="source-currency" class="w-full px-2.5 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="">Select</option>
+                  <option value="INR" selected>INR</option>
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="GBP">GBP</option>
+                  <option value="JPY">JPY</option>
+                  <option value="AUD">AUD</option>
+                  <option value="CAD">CAD</option>
+                  <option value="CHF">CHF</option>
+                  <option value="SGD">SGD</option>
+                  <option value="THB">THB</option>
+                  <option value="KRW">KRW</option>
+                </select>
+              </div>
+
+              <button
+                id="swap-currency-btn"
+                type="button"
+                title="Swap currencies"
+                class="px-3 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
+              >
+                ⇄
+              </button>
+
+              <div>
+                <label for="target-currency" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">To</label>
+                <select id="target-currency" class="w-full px-2.5 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="">Select</option>
+                  <option value="EUR" selected>EUR</option>
+                  <option value="USD">USD</option>
+                  <option value="INR">INR</option>
+                  <option value="GBP">GBP</option>
+                  <option value="JPY">JPY</option>
+                  <option value="AUD">AUD</option>
+                  <option value="CAD">CAD</option>
+                  <option value="CHF">CHF</option>
+                  <option value="SGD">SGD</option>
+                  <option value="THB">THB</option>
+                  <option value="KRW">KRW</option>
+                </select>
+              </div>
+            </div>
+
+            <button
+              id="convert-currency-btn"
+              type="submit"
+              class="w-full py-2.5 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white transition-colors"
+            >
+              Convert
+            </button>
+          </form>
+
+          <div id="currency-result" class="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200 dark:border-zinc-700 space-y-1">
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Enter an amount and convert.</p>
+          </div>
+        </div>
+
+        <!-- Budget tracker panel -->
+        <div class="lg:col-span-7 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold">Spending & Budget</h2>
+            <span id="budget-used-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">0% Used</span>
+          </div>
+
+          <form id="budget-limit-form" novalidate class="flex items-center gap-2">
+            <label for="trip-budget-input" class="text-xs font-medium text-zinc-500 shrink-0">Cap (€):</label>
+            <input
+              id="trip-budget-input"
+              type="number"
+              min="1"
+              step="any"
+              value="1500"
+              class="w-full px-3 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            <button type="submit" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 shrink-0">
+              Apply
+            </button>
+          </form>
+
+          <div id="budget-summary-content" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- Itinerary timeline card -->
+      <section aria-labelledby="itinerary-heading" class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 id="itinerary-heading" class="text-lg font-bold">Trip Schedule</h2>
+            <p id="itinerary-subtitle" class="text-xs text-zinc-500 dark:text-zinc-400">Plan activities by day, slot, and category</p>
+          </div>
+          <button
+            type="button"
+            data-action="open-add-activity"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition-colors"
+          >
+            + Add Activity
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+          <input id="filter-date" type="date" aria-label="Filter by date" class="px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <select id="filter-category" aria-label="Filter by category" class="px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="all">All Categories</option>
+            <option value="Sightseeing">Sightseeing</option>
+            <option value="Food">Food</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Adventure">Adventure</option>
+            <option value="Transport">Transport</option>
+            <option value="Hotel">Hotel</option>
+            <option value="Other">Other</option>
+          </select>
+          <button type="button" data-action="clear-itinerary-filters" class="px-3.5 py-2 text-xs font-semibold rounded-xl border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:ml-auto">
+            Reset Filters
+          </button>
+        </div>
+
+        <div id="itinerary-list" class="space-y-5"></div>
+      </section>
+    </section>
+
+    <!-- Dedicated city search view -->
+    <section id="view-search" data-view="search" class="hidden bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm space-y-4">
+      <div>
+        <h2 class="text-xl font-bold">Explore Cities</h2>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">Look up destinations worldwide via Open-Meteo Geocoding.</p>
+      </div>
+      <form id="dedicated-search-form" class="flex flex-col sm:flex-row gap-3">
+        <input id="dedicated-search-input" type="text" placeholder="Type at least 2 characters..." class="flex-1 px-4 py-2.5 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <button type="submit" class="px-5 py-2.5 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white shrink-0">Search</button>
+      </form>
+      <div id="dedicated-search-results" class="pt-2">
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">Start typing a city name to see results.</p>
+      </div>
+    </section>
+
+    <!-- Saved trips & favourites view -->
+    <section id="view-saved-trips" data-view="saved-trips" class="hidden space-y-6">
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold">Saved Trips</h2>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400">Stored locally in your browser and restored automatically.</p>
+          </div>
+          <button type="button" data-action="open-save-trip" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white shrink-0">+ Save Current Trip</button>
+        </div>
+        <div id="saved-trips-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm space-y-3">
+        <h3 class="text-lg font-bold">Pinned Destinations</h3>
+        <div id="favourite-destinations-list" class="flex flex-wrap gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- Comparison placeholder view -->
+    <section id="view-compare" data-view="compare" class="hidden bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm">
+      <h2 class="text-xl font-bold mb-2">Compare Destinations</h2>
+      <p class="text-sm text-zinc-500 dark:text-zinc-400">Side-by-side weather, timezone, and currency comparison will appear here.</p>
+    </section>
+
+    <!-- Full itinerary view -->
+    <section id="view-itinerary" data-view="itinerary" class="hidden bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold">Full Schedule</h2>
+          <p class="text-sm text-zinc-500 dark:text-zinc-400">Manage all activities with automatic overlap detection.</p>
+        </div>
+        <button type="button" data-action="open-add-activity" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white">+ Add Activity</button>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+        <input id="dedicated-filter-date" type="date" class="px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <select id="dedicated-filter-category" class="px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="all">All Categories</option>
+          <option value="Sightseeing">Sightseeing</option>
+          <option value="Food">Food</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Adventure">Adventure</option>
+          <option value="Transport">Transport</option>
+          <option value="Hotel">Hotel</option>
+          <option value="Other">Other</option>
+        </select>
+        <button type="button" data-action="clear-itinerary-filters" class="px-3.5 py-2 text-xs font-semibold rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 sm:ml-auto">Reset Filters</button>
+      </div>
+      <div id="dedicated-itinerary-list" class="space-y-5"></div>
+    </section>
+
+    <!-- Preferences & storage view -->
+    <section id="view-settings" data-view="settings" class="hidden bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm space-y-5">
+      <div>
+        <h2 class="text-xl font-bold">Preferences & Storage</h2>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">Manage locally cached trips, pinned cities, and theme settings.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200 dark:border-zinc-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-semibold">Wipe Local Storage</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Removes all saved trips, pinned destinations, and preferences from this browser.</p>
+        </div>
+        <button type="button" data-action="reset-storage" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shrink-0">Clear All Data</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Activity editor dialog -->
+  <div id="activity-modal" role="dialog" aria-modal="true" aria-labelledby="activity-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-lg rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">
+        <h3 id="activity-modal-title" class="text-lg font-bold">Add Activity</h3>
+        <button id="close-activity-modal-btn" type="button" class="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">✕</button>
+      </div>
+      <form id="activity-form" novalidate class="p-5 space-y-4">
+        <div id="activity-form-error" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300"></div>
+        <div>
+          <label for="activity-title" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Title *</label>
+          <input id="activity-title" type="text" placeholder="e.g., Louvre Museum Tour" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="activity-date" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Date *</label>
+            <input id="activity-date" type="date" class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="activity-start" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Start *</label>
+            <input id="activity-start" type="time" class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="activity-end" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">End *</label>
+            <input id="activity-end" type="time" class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="activity-location" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Location *</label>
+            <input id="activity-location" type="text" placeholder="e.g., Rue de Rivoli" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="activity-category" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Category</label>
+            <select id="activity-category" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="Sightseeing">Sightseeing</option>
+              <option value="Food">Food</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Adventure">Adventure</option>
+              <option value="Transport">Transport</option>
+              <option value="Hotel">Hotel</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="activity-cost" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Estimated Cost (€)</label>
+          <input id="activity-cost" type="number" min="0" step="any" placeholder="0.00" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label for="activity-notes" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Notes</label>
+          <textarea id="activity-notes" rows="3" placeholder="Booking info or reminders..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+          <button id="cancel-activity-modal-btn" type="button" class="px-4 py-2 text-sm font-medium rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+          <button id="submit-activity-btn" type="submit" class="px-5 py-2 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white">Save Activity</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Trip snapshot dialog -->
+  <div id="trip-modal" role="dialog" aria-modal="true" aria-labelledby="trip-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-zinc-900 w-full max-w-lg rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">
+        <h3 id="trip-modal-title" class="text-lg font-bold">Save Trip</h3>
+        <button id="close-trip-modal-btn" type="button" class="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">✕</button>
+      </div>
+      <form id="trip-form" novalidate class="p-5 space-y-4">
+        <div id="trip-form-error" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300"></div>
+        <div>
+          <label for="trip-name-input" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Trip Name *</label>
+          <input id="trip-name-input" type="text" placeholder="e.g., Spring in Paris" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="trip-start-date" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Start Date *</label>
+            <input id="trip-start-date" type="date" class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="trip-end-date" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">End Date *</label>
+            <input id="trip-end-date" type="date" class="w-full px-3 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+        <div>
+          <label for="trip-modal-budget" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Budget (€) *</label>
+          <input id="trip-modal-budget" type="number" min="1" step="any" placeholder="1500" class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+        <div>
+          <label for="trip-notes-input" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Notes</label>
+          <textarea id="trip-notes-input" rows="3" placeholder="Flights, stays, or packing notes..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+          <button id="cancel-trip-modal-btn" type="button" class="px-4 py-2 text-sm font-medium rounded-xl border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+          <button id="submit-trip-btn" type="submit" class="px-5 py-2 text-sm font-semibold rounded-xl bg-teal-600 hover:bg-teal-700 text-white">Save Trip</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
